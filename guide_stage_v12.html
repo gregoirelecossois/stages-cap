@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mon stage, étape par étape</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{ --bleu:#2A4B7C; --bleu-fonce:#192A51; --bleu-clair:#4B86C1; --vert:#16a34a; --rouge:#dc2626; }
+  *{ box-sizing:border-box; }
+  body{ font-family:'Inter',sans-serif; background:#C7DDE8; color:var(--bleu-fonce); margin:0; }
+
+  /* Barre du haut : lecture voix-haute toujours visible */
+  .topbar{ position:sticky; top:0; z-index:50; background:var(--bleu-fonce); color:#fff;
+           display:flex; align-items:center; gap:.6rem; padding:.7rem 1rem; flex-wrap:wrap; }
+  .topbar b{ font-size:1.05rem; }
+  .topbtn{ background:#1a7a4a; color:#fff; border:none; border-radius:.6rem; padding:.6rem 1rem;
+           font-weight:700; cursor:pointer; font-size:1rem; display:inline-flex; align-items:center; gap:.4rem; }
+  .topbtn:hover{ background:#145c38; }
+  .topbtn.stop{ background:#7f1d1d; }
+  .topbtn.stop:hover{ background:#5f1313; }
+
+  .wrap{ max-width:760px; margin:0 auto; padding:1.2rem; }
+  .card{ background:#fff; border-radius:1.3rem; box-shadow:0 6px 18px rgba(0,0,0,.12); padding:1.6rem; }
+
+  h1{ font-size:1.9rem; font-weight:900; margin:.2rem 0; }
+  .big{ font-size:1.35rem; line-height:1.5; }
+
+  /* Boutons généraux */
+  .btn{ border:none; border-radius:.9rem; font-weight:800; cursor:pointer; transition:.2s;
+        padding:1rem 1.4rem; font-size:1.2rem; }
+  .btn-next{ background:var(--bleu); color:#fff; width:100%; }
+  .btn-next:hover{ background:var(--bleu-fonce); }
+  .btn-back{ background:#e5e7eb; color:#374151; }
+  .btn-back:hover{ background:#d1d5db; }
+  .btn-ok{ background:var(--vert); color:#fff; }
+  .btn-ok:hover{ background:#15803d; }
+  .btn-no{ background:var(--rouge); color:#fff; }
+  .btn-no:hover{ background:#b91c1c; }
+
+  input,textarea,select{ width:100%; padding:.85rem; border:2px solid #cbd5e1; border-radius:.7rem;
+        font-size:1.1rem; margin-top:.3rem; }
+  input:focus,textarea:focus{ outline:none; border-color:var(--bleu-clair); }
+  label.f{ font-weight:700; font-size:1.05rem; }
+
+  /* Choix du métier */
+  .metier-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:1rem; }
+  .metier{ background:#f1f5f9; border:3px solid transparent; border-radius:1rem; padding:1.2rem .8rem;
+           text-align:center; cursor:pointer; transition:.15s; }
+  .metier:hover{ background:#e2e8f0; }
+  .metier.sel{ border-color:var(--bleu); background:#dbeafe; }
+  .metier .emo{ font-size:2.6rem; display:block; }
+  .metier .nom{ font-weight:800; font-size:1.1rem; margin-top:.3rem; }
+
+  /* Checklist */
+  .task{ display:flex; align-items:center; gap:.8rem; background:#f8fafc; border:2px solid #e2e8f0;
+         border-radius:.9rem; padding:.8rem 1rem; margin-bottom:.7rem; cursor:pointer; }
+  .task.done{ background:#dcfce7; border-color:#86efac; }
+  .task input{ width:1.7rem; height:1.7rem; flex:none; margin:0; cursor:pointer; }
+  .task span{ font-size:1.15rem; }
+  .task-title{ font-weight:900; color:var(--bleu); font-size:1.25rem; margin:1.2rem 0 .6rem; }
+  /* Liste simple (sans case à cocher) */
+  .listitem{ display:flex; align-items:center; gap:.6rem; background:#f8fafc; border:2px solid #e2e8f0;
+             border-radius:.9rem; padding:.8rem 1rem; margin-bottom:.7rem; }
+  .listitem::before{ content:'•'; color:var(--bleu); font-weight:900; font-size:1.4rem; line-height:1; }
+  .listitem span{ font-size:1.15rem; }
+
+  /* Gros bouton calendrier */
+  .date-wrap{ position:relative; }
+  .date-btn{ width:100%; margin-top:.3rem; background:#eef2ff; border:2px solid var(--bleu-clair);
+             color:var(--bleu); font-weight:800; font-size:1.2rem; padding:1rem; border-radius:.9rem;
+             cursor:pointer; display:flex; align-items:center; justify-content:center; gap:.5rem; }
+  .date-btn:hover{ background:#e0e7ff; }
+  .date-btn.set{ background:#dcfce7; border-color:#86efac; color:#065f46; }
+  .hidden-date{ position:absolute; left:0; bottom:0; width:100%; height:1px; opacity:0;
+                padding:0; margin:0; border:0; pointer-events:none; }
+
+  /* Cadres OUI / NON (écran script) */
+  .cadre-oui,.cadre-non{ border-radius:1rem; padding:1rem; display:flex; flex-direction:column; gap:.7rem; }
+  .cadre-oui{ background:#dcfce7; border:2px solid #86efac; }
+  .cadre-non{ background:#fee2e2; border:2px solid #fca5a5; }
+  .cadre-titre{ font-weight:900; font-size:1.15rem; text-align:center; }
+  .cadre-oui .cadre-titre{ color:#065f46; }
+  .cadre-non .cadre-titre{ color:#991b1b; }
+  .cadre-phrase{ font-size:1.1rem; line-height:1.45; text-align:center; flex:1; }
+
+  /* Lignes du script */
+  .ligne{ background:#f8fafc; border:2px solid #e2e8f0; border-radius:.9rem; padding:.9rem 1rem;
+          margin-bottom:.7rem; font-size:1.25rem; line-height:1.5; }
+  .ligne.oui{ background:#dcfce7; border-color:#86efac; }
+  .ligne.non{ background:#fee2e2; border-color:#fca5a5; }
+
+  .progress-wrap{ background:#dbeafe; border-radius:9999px; height:12px; overflow:hidden; margin:.4rem 0 1rem; }
+  .progress-fill{ height:100%; background:var(--vert); width:0%; transition:width .3s; }
+
+  /* Modale */
+  .overlay{ position:fixed; inset:0; background:rgba(0,0,0,.55); display:none;
+            align-items:center; justify-content:center; padding:1rem; z-index:100; }
+  .overlay.show{ display:flex; }
+  .modal{ background:#fff; border-radius:1.3rem; padding:1.8rem; max-width:560px; width:100%;
+          max-height:92vh; overflow-y:auto; }
+
+  .hidden{ display:none !important; }
+  .footlink{ background:none; border:none; color:#64748b; text-decoration:underline; cursor:pointer; font-size:.85rem; }
+
+  table{ border-collapse:collapse; width:100%; font-size:.85rem; }
+  th,td{ border:1px solid #e5e7eb; padding:.5rem .7rem; text-align:left; }
+  th{ background:var(--bleu); color:#fff; }
+  tr:nth-child(even){ background:#f9fafb; }
+  .badge-ok{ background:#d1fae5; color:#065f46; padding:.2rem .6rem; border-radius:9999px; font-weight:700; font-size:.8rem; }
+  .badge-ko{ background:#fee2e2; color:#991b1b; padding:.2rem .6rem; border-radius:9999px; font-weight:700; font-size:.8rem; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- Petit fil d'étapes -->
+  <p id="stepper" class="text-center font-bold text-[#2A4B7C] mb-3"></p>
+
+  <!-- ÉCRAN 1 : BONJOUR / IDENTITÉ -->
+  <section id="screen-1" class="card">
+    <div class="text-center text-5xl mb-2">👋</div>
+    <h1 class="text-center">Bonjour !</h1>
+    <p class="big text-center mb-5">Je vais t'aider à trouver ton stage. C'est facile, étape par étape.</p>
+
+    <div class="mb-4">
+      <label class="f">Ton prénom</label>
+      <input id="first-name" type="text" placeholder="Exemple : Sofiane">
+    </div>
+    <div class="mb-6">
+      <label class="f">Ton nom</label>
+      <input id="last-name" type="text" placeholder="Exemple : Martin">
+    </div>
+
+    <button class="btn btn-next" onclick="goTo(2)">Continuer ▶</button>
+  </section>
+
+  <!-- ÉCRAN 2 : MÉTIER -->
+  <section id="screen-2" class="card hidden">
+    <h1 class="text-center mb-1">Ton métier</h1>
+    <p class="big text-center mb-5">Touche le métier que tu apprends.</p>
+    <div class="metier-grid mb-6" id="metier-grid"></div>
+    <div class="flex gap-3">
+      <button class="btn btn-back" onclick="goTo(1)">◀ Retour</button>
+      <button class="btn btn-next" onclick="goTo(3)" style="flex:1">Continuer ▶</button>
+    </div>
+  </section>
+
+  <!-- ÉCRAN 3 : CHECKLIST -->
+  <section id="screen-3" class="card hidden">
+    <h1 class="text-center mb-1">Ma liste</h1>
+    <p class="big text-center mb-3">Coche chaque case quand c'est fait. 👍</p>
+    <div class="progress-wrap"><div class="progress-fill" id="progress-fill"></div></div>
+    <p class="text-center font-bold mb-4" id="progress-text"></p>
+    <div id="checklist"></div>
+    <div class="flex gap-3 mt-4">
+      <button class="btn btn-back" onclick="goTo(2)">◀ Retour</button>
+      <button class="btn btn-next" onclick="goTo(4)" style="flex:1">Continuer ▶</button>
+    </div>
+  </section>
+
+  <!-- ÉCRAN 4 : INFOS ENTREPRISE -->
+  <section id="screen-4" class="card hidden">
+    <div class="text-center text-5xl mb-2">☎️</div>
+    <h1 class="text-center mb-1">Mon coup de téléphone</h1>
+    <p class="big text-center mb-5">Écris où tu veux faire ton stage.</p>
+
+    <div class="mb-4">
+      <label class="f">Le nom de l'entreprise</label>
+      <input id="company-name" type="text" placeholder="Exemple : Garage Dupont">
+    </div>
+    <div class="mb-4">
+      <label class="f">Le stage commence le</label>
+      <div class="date-wrap">
+        <button type="button" id="start-btn" class="date-btn">📅 Choisir la date</button>
+        <input id="start-date" type="date" class="hidden-date">
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="f">Et finit le</label>
+      <div class="date-wrap">
+        <button type="button" id="end-btn" class="date-btn">📅 Choisir la date</button>
+        <input id="end-date" type="date" class="hidden-date">
+      </div>
+    </div>
+
+    <div class="flex gap-3">
+      <button class="btn btn-back" onclick="goTo(3)">◀ Retour</button>
+      <button class="btn btn-next" onclick="makeScript()" style="flex:1">Voir mon texte ▶</button>
+    </div>
+  </section>
+
+  <!-- ÉCRAN 5 : LE SCRIPT -->
+  <section id="screen-5" class="card hidden">
+    <h1 class="text-center mb-1">Ce que je dis au téléphone</h1>
+    <p class="big text-center mb-4">Lis le texte. Tu peux l'écouter.</p>
+
+    <div class="flex items-center justify-center gap-2 flex-wrap mb-4">
+      <button class="topbtn" id="read-script" style="font-size:1.15rem;padding:.8rem 1.3rem;">🔊 Écouter le texte</button>
+      <button class="topbtn stop" id="stop-script" style="padding:.8rem 1rem;">⏹ Arrêter</button>
+      <label style="display:flex;align-items:center;gap:.3rem;font-size:.9rem;color:#374151;">
+        Vitesse
+        <select id="rate" style="width:auto;padding:.35rem;margin:0;border-radius:.4rem;">
+          <option value="0.8">Lent</option>
+          <option value="1" selected>Normal</option>
+          <option value="1.2">Rapide</option>
+        </select>
+      </label>
+    </div>
+
+    <div id="script-lines" class="mb-4"></div>
+
+    <div class="bg-blue-50 rounded-xl p-4 mb-5 text-center">
+      <p class="big font-bold">Maintenant, j'appelle l'entreprise. 💪</p>
+      <p>Après l'appel, dis-moi ce qui s'est passé.</p>
+    </div>
+
+    <div class="flex gap-3 mb-4">
+      <button class="btn btn-back" onclick="goTo(4)">◀ Retour</button>
+    </div>
+
+    <p class="font-bold text-center text-lg mb-3">Alors, c'est oui ou c'est non ?</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="cadre-oui">
+        <p class="cadre-titre">Si on dit OUI 👍</p>
+        <p class="cadre-phrase">« Super, merci ! Quand est-ce que je peux venir pour la convention de stage ? »</p>
+        <button class="btn btn-ok" style="width:100%" onclick="openAccepted()">✅ C'est OUI</button>
+      </div>
+      <div class="cadre-non">
+        <p class="cadre-titre">Si on dit non 👎</p>
+        <p class="cadre-phrase">« Ok, merci quand même pour votre réponse. Bonne journée ! Au revoir. »</p>
+        <button class="btn btn-no" style="width:100%" onclick="openRefused()">❌ C'est non</button>
+      </div>
+    </div>
+  </section>
+
+  <footer class="text-center my-6">
+    <button class="footlink" onclick="openProf()">Espace professeur</button>
+  </footer>
+</div>
+
+<!-- MODALE : OUI -->
+<div id="modal-accepted" class="overlay">
+  <div class="modal">
+    <div class="text-center text-5xl mb-2">🎉</div>
+    <h1 class="text-center mb-2">Bravo !</h1>
+    <p class="big text-center mb-4">Tu as trouvé ton stage ! Note les infos pour ton prof.</p>
+    <div class="space-y-3 mb-4">
+      <div><label class="f">Le nom de la personne</label><input id="acc-name" type="text" placeholder="Prénom Nom"></div>
+      <div><label class="f">Son numéro de téléphone</label><input id="acc-phone" type="tel" placeholder="06 12 34 56 78"></div>
+      <div><label class="f">Son adresse mail</label><input id="acc-mail" type="email" placeholder="contact@entreprise.fr"></div>
+      <div><label class="f">Une note</label><textarea id="acc-info" rows="2" placeholder="Je dois faire signer ma convention le ... jour à ... heure"></textarea></div>
+    </div>
+    <p id="acc-status" class="text-center font-bold mb-3 hidden"></p>
+    <div class="flex gap-3">
+      <button class="btn btn-back" onclick="closeModal('modal-accepted')">Fermer</button>
+      <button class="btn btn-ok" style="flex:1" id="acc-save">💾 Envoyer à mon prof</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODALE : NON -->
+<div id="modal-refused" class="overlay">
+  <div class="modal text-center">
+    <div class="text-5xl mb-2">💪</div>
+    <h1 class="mb-2">Ce n'est pas grave !</h1>
+    <p class="big mb-4">Un « non » aujourd'hui, c'est un « oui » demain. Appelle une autre entreprise. Tu vas y arriver !</p>
+    <div class="bg-gray-100 rounded-xl p-4 mb-4 text-left">
+      <p class="big">Avant de raccrocher, dis :</p>
+      <p class="big font-bold">« Merci quand même. Bonne journée ! »</p>
+    </div>
+    <p id="ref-status" class="font-bold mb-3 hidden"></p>
+    <button class="btn btn-next" onclick="finishRefused()">D'accord, je continue ▶</button>
+  </div>
+</div>
+
+<!-- ESPACE PROF -->
+<div id="modal-prof" class="overlay">
+  <div class="modal" style="max-width:1100px;width:95vw;">
+    <div class="flex justify-between items-center mb-4">
+      <h1 class="text-2xl font-black">👩‍🏫 Espace Professeur</h1>
+      <button class="footlink text-xl" onclick="closeModal('modal-prof')">✕ Fermer</button>
+    </div>
+    <div id="prof-login">
+      <p class="font-bold text-center mb-3">Entrez le code d'accès :</p>
+      <div class="flex justify-center gap-3 flex-wrap">
+        <input id="prof-code" type="password" placeholder="Code" style="width:200px;text-align:center;" onkeydown="if(event.key==='Enter')profLogin()">
+        <button class="btn" style="background:var(--bleu);color:#fff;" onclick="profLogin()">Accéder</button>
+      </div>
+      <p id="prof-error" class="text-red-600 text-center font-bold mt-2 hidden"></p>
+    </div>
+    <div id="prof-content" class="hidden">
+      <div id="prof-tables"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1) LECTURE VOIX-HAUTE (hors ligne, voix du navigateur)
+   ========================================================= */
+const TTS = {
+  voice:null, rate:1,
+  pickVoice(){
+    const v = window.speechSynthesis.getVoices();
+    this.voice = v.find(x=>x.lang && x.lang.toLowerCase().startsWith('fr')) || v[0] || null;
+  },
+  clean(t){
+    return (t||'')
+      .replace(/[\u{1F000}-\u{1FFFF}]/gu,'')
+      .replace(/[\u{2600}-\u{27BF}]/gu,'')
+      .replace(/[\u{2190}-\u{21FF}]/gu,'')   // flèches ◀ ▶
+      .replace(/[▶◀⏹✅❌🔊]/g,'')
+      .replace(/\s+/g,' ').trim();
+  },
+  speak(text){
+    window.speechSynthesis.cancel();
+    const t = this.clean(text);
+    if(!t) return;
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang='fr-FR'; u.rate=this.rate;
+    if(this.voice) u.voice=this.voice;
+    window.speechSynthesis.speak(u);
+  },
+  stop(){ window.speechSynthesis.cancel(); }
+};
+if('speechSynthesis' in window){
+  window.speechSynthesis.onvoiceschanged = ()=>TTS.pickVoice();
+  TTS.pickVoice();
+}
+document.getElementById('rate').addEventListener('change', e=>{ TTS.rate=parseFloat(e.target.value); });
+
+/* =========================================================
+   2) DONNÉES MÉTIERS + MÉMOIRE LOCALE
+   ========================================================= */
+const METIERS = {
+  macon:    {label:'Maçon',             emoji:'🧱', stage:'maçon',                  cap:'CAP Maçon'},
+  carreleur:{label:'Carreleur',         emoji:'🔷', stage:'carreleur',              cap:'CAP Carreleur'},
+  psr:      {label:'Cuisine et service',emoji:'🍽️', stage:'cuisine et de service',  cap:'CAP Cuisine et service (PSR)'},
+  peintre:  {label:'Peintre',           emoji:'🎨', stage:'peintre',                cap:'CAP Peintre'},
+  pressing: {label:'Pressing',          emoji:'👔', stage:'pressing',               cap:'CAP Pressing'},
+};
+
+const store = {
+  get(k,d){ try{ return localStorage.getItem('gs_'+k) ?? d; }catch(e){ return d; } },
+  set(k,v){ try{ localStorage.setItem('gs_'+k, v); }catch(e){} }
+};
+
+let chosenMetier = store.get('metier','macon');
+
+/* Lycée fixe (même pour tous les élèves) */
+const LYCEE = "EREA Magda à Rennes";
+
+/* Restaurer les champs déjà saisis */
+['first-name','last-name'].forEach(id=>{
+  const el=document.getElementById(id);
+  el.value = store.get(id,'');
+  el.addEventListener('input', ()=>store.set(id, el.value));
+});
+
+/* =========================================================
+   3) NAVIGATION ENTRE ÉCRANS
+   ========================================================= */
+const TOTAL = 5;
+function goTo(n){
+  TTS.stop();
+  for(let i=1;i<=TOTAL;i++){
+    document.getElementById('screen-'+i).classList.toggle('hidden', i!==n);
+  }
+  document.getElementById('stepper').textContent = 'Étape '+n+' sur '+TOTAL;
+  if(n===2) renderMetiers();
+  if(n===3) renderChecklist();
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* =========================================================
+   4) ÉCRAN MÉTIER
+   ========================================================= */
+function renderMetiers(){
+  const grid=document.getElementById('metier-grid');
+  grid.innerHTML='';
+  Object.entries(METIERS).forEach(([key,m])=>{
+    const d=document.createElement('div');
+    d.className='metier'+(key===chosenMetier?' sel':'');
+    d.innerHTML=`<span class="emo">${m.emoji}</span><span class="nom">${m.label}</span>`;
+    d.addEventListener('click',()=>{
+      chosenMetier=key; store.set('metier',key);
+      renderMetiers();
+    });
+    grid.appendChild(d);
+  });
+}
+
+/* =========================================================
+   5) CHECKLIST (simple, identique pour tous)
+   ========================================================= */
+function checklistItems(){
+  return [
+    {title:'Avant', check:true},
+    'Je prépare mon CV 📄',
+    'Je cherche 10 entreprises près de chez moi 🗺️',
+    'Je note les numéros de téléphone ☎️',
+    'Je choisis un endroit calme pour appeler 🤫',
+    {title:"Pendant l'appel", check:false},
+    'Je dis bonjour 👋',
+    'Je dis mon prénom et mon lycée 🗣️',
+    'Je dis que je cherche un stage 🎯',
+    "J'écoute la réponse 👂",
+    'Je dis merci 🙏',
+    {title:'Après', check:false},
+    "Je note ce qu'on m'a dit 📝",
+    "Si c'est oui : je préviens mon prof 🎉",
+    "Si c'est non : j'appelle une autre entreprise 💪",
+  ];
+}
+function renderChecklist(){
+  const box=document.getElementById('checklist');
+  box.innerHTML='';
+  let checkable=true;
+  checklistItems().forEach((it,i)=>{
+    if(it.title){
+      checkable = !!it.check;
+      const h=document.createElement('div');
+      h.className='task-title'; h.textContent=it.title;
+      box.appendChild(h); return;
+    }
+    if(checkable){
+      const key='chk_'+chosenMetier+'_'+i;
+      const done = store.get(key,'0')==='1';
+      const row=document.createElement('label');
+      row.className='task'+(done?' done':'');
+      row.innerHTML=`<input type="checkbox" ${done?'checked':''}><span>${it}</span>`;
+      const cb=row.querySelector('input');
+      cb.addEventListener('change',()=>{
+        store.set(key, cb.checked?'1':'0');
+        row.classList.toggle('done', cb.checked);
+        updateProgress();
+      });
+      box.appendChild(row);
+    } else {
+      const row=document.createElement('div');
+      row.className='listitem';
+      row.innerHTML=`<span>${it}</span>`;
+      box.appendChild(row);
+    }
+  });
+  updateProgress();
+}
+function updateProgress(){
+  let total=0, ok=0, checkable=true;
+  checklistItems().forEach((it,i)=>{
+    if(it.title){ checkable = !!it.check; return; }
+    if(!checkable) return;
+    total++;
+    if(store.get('chk_'+chosenMetier+'_'+i,'0')==='1') ok++;
+  });
+  const pct = total? Math.round(ok/total*100):0;
+  document.getElementById('progress-fill').style.width=pct+'%';
+  document.getElementById('progress-text').textContent = ok+' / '+total+' fait';
+}
+
+/* =========================================================
+   6) SCRIPT D'APPEL (phrases très simples)
+   ========================================================= */
+function frDate(iso){
+  if(!iso) return '';
+  const [y,m,d]=iso.split('-'); return `${d}/${m}/${y}`;
+}
+// Réponses affichées dans les cadres OUI / NON (et lues par l'audio).
+const OUI_TEXT = 'Super, merci ! Quand est-ce que je peux venir pour la convention de stage ?';
+const NON_TEXT = 'Ok, merci quand même pour votre réponse. Bonne journée ! Au revoir.';
+let scriptFull='';
+function makeScript(){
+  const f=document.getElementById('first-name').value.trim()||'...';
+  const l=document.getElementById('last-name').value.trim()||'';
+  const co=document.getElementById('company-name').value.trim();
+  store.set('company-name', co);
+  const sd=document.getElementById('start-date').value;
+  const ed=document.getElementById('end-date').value;
+  const m=METIERS[chosenMetier];
+
+  const periode = (sd&&ed) ? `du ${frDate(sd)} au ${frDate(ed)}` : 'bientôt';
+
+  const lines=[
+    {t:'Bonjour !'},
+    {t:`Je m'appelle ${f} ${l}.`},
+    {t:`Je suis élève au lycée ${LYCEE}.`},
+    {t:`Je cherche un stage de ${m.stage}.`},
+    {t:`C'est ${periode}.`},
+    {t:'Est-ce que c\'est possible chez vous ?'},
+  ];
+
+  const box=document.getElementById('script-lines');
+  box.innerHTML='';
+  lines.forEach(line=>{
+    const d=document.createElement('div');
+    d.className='ligne';
+    d.textContent=line.t;
+    box.appendChild(d);
+  });
+  // L'audio lit l'appel + les deux réponses possibles.
+  scriptFull = lines.map(x=>x.t).join('. ')
+    + '. Si on dit oui : ' + OUI_TEXT
+    + ' Si on dit non : ' + NON_TEXT;
+  goTo(5);
+}
+document.getElementById('read-script').addEventListener('click', ()=>TTS.speak(scriptFull));
+document.getElementById('stop-script').addEventListener('click', ()=>TTS.stop());
+
+/* =========================================================
+   7) ENVOI VERS GRIST (via le relais Cloudflare)
+   -> Voir GUIDE_GRIST_CLOUDFLARE.md
+   ========================================================= */
+
+// URL de votre Worker Cloudflare (finit par .workers.dev). Le relais cache
+// la clé Grist : aucune clé n'est écrite dans cette page.
+const RELAY_URL = "https://relais-stages.gregoire-lecossois.workers.dev"; // ← COLLER L'URL DU WORKER ICI
+
+// Lien direct vers le document Grist (pour le professeur, lecture sécurisée).
+const GRIST_DOC_URL = "https://grist.numerique.gouv.fr/o/docs/fJE3md7TzsrP/StagesCAP"; // ← COLLER LE LIEN DU DOCUMENT GRIST ICI
+
+async function sendRecord(extra){
+  const payload = {
+    action:'save',
+    firstName: document.getElementById('first-name').value,
+    lastName:  document.getElementById('last-name').value,
+    highSchool:LYCEE,
+    profession:chosenMetier,
+    companyName:document.getElementById('company-name').value,
+    ...extra
+  };
+  if(!RELAY_URL){
+    console.warn('RELAY_URL non configurée — rien envoyé.');
+    return { ok:true, local:true };
+  }
+  try{
+    // body en texte simple => pas de pré-vol CORS
+    const r=await fetch(RELAY_URL,{method:'POST',body:JSON.stringify(payload)});
+    return await r.json();
+  }catch(err){ return { ok:false, error:err.message }; }
+}
+
+/* MODALES OUI / NON */
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+const val = id => (document.getElementById(id).value||'').trim();
+
+/* ---- OUI : anti-doublon ---- */
+let lastAccSig = null; // signature de la dernière acceptation envoyée
+
+function accSignature(){
+  return JSON.stringify({
+    company: val('company-name'),
+    name:    val('acc-name'),
+    phone:   val('acc-phone'),
+    mail:    val('acc-mail'),
+    info:    val('acc-info'),
+  });
+}
+function updateAccButton(){
+  const btn=document.getElementById('acc-save');
+  const already = (lastAccSig !== null && accSignature() === lastAccSig);
+  btn.disabled = already;
+  btn.textContent = already ? '✅ Déjà envoyé' : '💾 Envoyer à mon prof';
+  btn.style.opacity = already ? '0.55' : '';
+  btn.style.cursor  = already ? 'default' : '';
+}
+function openAccepted(){
+  document.getElementById('modal-accepted').classList.add('show');
+  document.getElementById('acc-status').classList.add('hidden');
+  updateAccButton();
+}
+// Si l'élève modifie un champ, le bouton redevient actif.
+['acc-name','acc-phone','acc-mail','acc-info'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', updateAccButton);
+});
+
+document.getElementById('acc-save').addEventListener('click', async ()=>{
+  const btn=document.getElementById('acc-save');
+  if(btn.disabled) return;
+  const st=document.getElementById('acc-status');
+  btn.disabled = true; // évite le double-clic pendant l'envoi
+  st.classList.remove('hidden'); st.className='text-center font-bold mb-3 text-[#2A4B7C]';
+  st.textContent='⏳ Envoi...';
+  const sig = accSignature();
+  const res=await sendRecord({
+    result:'Accepté',
+    contactPerson: document.getElementById('acc-name').value,
+    contactPhone:  document.getElementById('acc-phone').value,
+    contactMail:   document.getElementById('acc-mail').value,
+    extraInfo:     document.getElementById('acc-info').value,
+  });
+  if(res&&res.ok){
+    lastAccSig = sig; // mémorise ce qui a été envoyé
+    st.className='text-center font-bold mb-3 text-green-600';
+    st.textContent='✅ Envoyé à ton prof !';
+    setTimeout(()=>closeModal('modal-accepted'), 1200); // ferme la popup
+  }else{
+    btn.disabled = false; // échec : on laisse réessayer
+    st.className='text-center font-bold mb-3 text-red-600';
+    st.textContent='❌ '+(res?res.error:'Erreur');
+  }
+});
+
+/* ---- NON ---- */
+function openRefused(){
+  const o=document.getElementById('modal-refused'); o.classList.add('show');
+  const st=document.getElementById('ref-status');
+  st.classList.add('hidden');
+  sendRecord({ result:'Refus' }).then(res=>{
+    st.classList.remove('hidden');
+    st.textContent = (res&&res.ok)?'✅ Enregistré pour ton prof.':'(non enregistré)';
+    st.className = (res&&res.ok)?'text-green-600 font-bold mb-3':'text-gray-400 mb-3';
+  });
+}
+// Après un refus : retour à l'écran "entreprise", on vide l'entreprise et on garde les dates.
+function finishRefused(){
+  closeModal('modal-refused');
+  const co=document.getElementById('company-name');
+  co.value=''; store.set('company-name','');
+  goTo(4);
+}
+
+/* =========================================================
+   8) ESPACE PROFESSEUR
+   Lecture sécurisée : le prof consulte directement dans Grist
+   (vraie connexion). Aucune donnée d'élève ne transite par cette
+   page publique. Le code ne sert qu'à révéler le lien.
+   ========================================================= */
+const PROF_CODE = "ERE@2026";
+
+function openProf(){ document.getElementById('modal-prof').classList.add('show'); }
+function profLogin(){
+  const code=document.getElementById('prof-code').value;
+  const err=document.getElementById('prof-error');
+  err.classList.add('hidden');
+  if(code!==PROF_CODE){
+    err.textContent='Code incorrect ❌'; err.classList.remove('hidden'); return;
+  }
+  document.getElementById('prof-login').classList.add('hidden');
+  document.getElementById('prof-content').classList.remove('hidden');
+  const link = GRIST_DOC_URL
+    ? `<a href="${GRIST_DOC_URL}" target="_blank" rel="noopener" class="btn" style="background:var(--bleu);color:#fff;display:inline-block;text-decoration:none;">📊 Ouvrir le tableau dans Grist</a>`
+    : `<p class="text-red-600 font-bold">⚠️ Le lien Grist n'est pas encore configuré (GRIST_DOC_URL).</p>`;
+  document.getElementById('prof-tables').innerHTML =
+    `<p class="big mb-4">Tous les appels des élèves (acceptés et refusés) sont dans le tableau Grist.
+     Connectez-vous avec votre compte pour les consulter.</p>
+     <div class="text-center">${link}</div>`;
+}
+
+/* =========================================================
+   9) DÉMARRAGE
+   ========================================================= */
+// Gros bouton calendrier : ouvre le sélecteur de date, pas de saisie au clavier.
+function setupDateButton(inputId, btnId){
+  const input=document.getElementById(inputId);
+  const btn=document.getElementById(btnId);
+  btn.addEventListener('click', ()=>{
+    if(typeof input.showPicker==='function'){ try{ input.showPicker(); return; }catch(e){} }
+    input.focus(); input.click();
+  });
+  input.addEventListener('change', ()=>{
+    if(input.value){ btn.textContent='📅 '+frDate(input.value); btn.classList.add('set'); }
+    else { btn.textContent='📅 Choisir la date'; btn.classList.remove('set'); }
+  });
+}
+
+(function init(){
+  const t=new Date();
+  const iso=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+  const sd=document.getElementById('start-date'), ed=document.getElementById('end-date');
+  sd.min=iso; ed.min=iso;
+  setupDateButton('start-date','start-btn');
+  setupDateButton('end-date','end-btn');
+  goTo(1);
+})();
+</script>
+</body>
+</html>
