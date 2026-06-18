@@ -105,6 +105,8 @@
 
   .hidden{ display:none !important; }
   .footlink{ background:none; border:none; color:#64748b; text-decoration:underline; cursor:pointer; font-size:.85rem; }
+  .form-error{ color:var(--rouge); background:#fee2e2; border:2px solid #fca5a5; border-radius:.7rem;
+               font-weight:800; font-size:1.05rem; text-align:center; padding:.7rem .9rem; margin:.8rem 0; }
 
   table{ border-collapse:collapse; width:100%; font-size:.85rem; }
   th,td{ border:1px solid #e5e7eb; padding:.5rem .7rem; text-align:left; }
@@ -136,7 +138,8 @@
       <input id="last-name" type="text" placeholder="Exemple : Martin">
     </div>
 
-    <button class="btn btn-next" onclick="goTo(2)">Continuer ▶</button>
+    <p id="err-1" class="form-error hidden"></p>
+    <button class="btn btn-next" onclick="nextFrom1()">Continuer ▶</button>
   </section>
 
   <!-- ÉCRAN 2 : MÉTIER -->
@@ -157,9 +160,10 @@
     <div class="progress-wrap"><div class="progress-fill" id="progress-fill"></div></div>
     <p class="text-center font-bold mb-4" id="progress-text"></p>
     <div id="checklist"></div>
+    <p id="err-3" class="form-error hidden"></p>
     <div class="flex gap-3 mt-4">
       <button class="btn btn-back" onclick="goTo(2)">◀ Retour</button>
-      <button class="btn btn-next" onclick="goTo(4)" style="flex:1">Continuer ▶</button>
+      <button class="btn btn-next" onclick="nextFrom3()" style="flex:1">Continuer ▶</button>
     </div>
   </section>
 
@@ -188,6 +192,7 @@
       </div>
     </div>
 
+    <p id="err-4" class="form-error hidden"></p>
     <div class="flex gap-3">
       <button class="btn btn-back" onclick="goTo(3)">◀ Retour</button>
       <button class="btn btn-next" onclick="makeScript()" style="flex:1">Voir mon texte ▶</button>
@@ -219,10 +224,6 @@
       <p>Après l'appel, dis-moi ce qui s'est passé.</p>
     </div>
 
-    <div class="flex gap-3 mb-4">
-      <button class="btn btn-back" onclick="goTo(4)">◀ Retour</button>
-    </div>
-
     <p class="font-bold text-center text-lg mb-3">Alors, c'est oui ou c'est non ?</p>
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
       <div class="cadre-oui">
@@ -235,6 +236,10 @@
         <p class="cadre-phrase">« Ok, merci quand même pour votre réponse. Bonne journée ! Au revoir. »</p>
         <button class="btn btn-no" style="width:100%" onclick="openRefused()">❌ C'est non</button>
       </div>
+    </div>
+
+    <div class="flex mt-10">
+      <button class="btn btn-back" onclick="goTo(4)">◀ Retour</button>
     </div>
   </section>
 
@@ -355,11 +360,15 @@ let chosenMetier = store.get('metier','macon');
 /* Lycée fixe (même pour tous les élèves) */
 const LYCEE = "EREA Magda à Rennes";
 
+/* Petits messages d'erreur (cachés tant que tout va bien) */
+function showError(id,msg){ const e=document.getElementById(id); e.textContent=msg; e.classList.remove('hidden'); }
+function hideError(id){ document.getElementById(id).classList.add('hidden'); }
+
 /* Restaurer les champs déjà saisis */
 ['first-name','last-name'].forEach(id=>{
   const el=document.getElementById(id);
   el.value = store.get(id,'');
-  el.addEventListener('input', ()=>store.set(id, el.value));
+  el.addEventListener('input', ()=>{ store.set(id, el.value); hideError('err-1'); });
 });
 
 /* =========================================================
@@ -375,6 +384,19 @@ function goTo(n){
   if(n===2) renderMetiers();
   if(n===3) renderChecklist();
   window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* Écran 1 -> 2 : prénom ET nom obligatoires */
+function nextFrom1(){
+  const f=document.getElementById('first-name').value.trim();
+  const l=document.getElementById('last-name').value.trim();
+  if(!f || !l){
+    showError('err-1','✋ Écris ton prénom et ton nom pour continuer.');
+    document.getElementById(!f?'first-name':'last-name').focus();
+    return;
+  }
+  hideError('err-1');
+  goTo(2);
 }
 
 /* =========================================================
@@ -439,6 +461,7 @@ function renderChecklist(){
         store.set(key, cb.checked?'1':'0');
         row.classList.toggle('done', cb.checked);
         updateProgress();
+        hideError('err-3');
       });
       box.appendChild(row);
     } else {
@@ -463,6 +486,23 @@ function updateProgress(){
   document.getElementById('progress-text').textContent = ok+' / '+total+' fait';
 }
 
+/* Écran 3 -> 4 : toutes les cases doivent être cochées */
+function nextFrom3(){
+  let total=0, ok=0, checkable=true;
+  checklistItems().forEach((it,i)=>{
+    if(it.title){ checkable = !!it.check; return; }
+    if(!checkable) return;
+    total++;
+    if(store.get('chk_'+chosenMetier+'_'+i,'0')==='1') ok++;
+  });
+  if(total===0 || ok<total){
+    showError('err-3','✋ Coche toutes les cases de la liste pour continuer ('+ok+' / '+total+').');
+    return;
+  }
+  hideError('err-3');
+  goTo(4);
+}
+
 /* =========================================================
    6) SCRIPT D'APPEL (phrases très simples)
    ========================================================= */
@@ -478,6 +518,12 @@ function makeScript(){
   const f=document.getElementById('first-name').value.trim()||'...';
   const l=document.getElementById('last-name').value.trim()||'';
   const co=document.getElementById('company-name').value.trim();
+  if(!co){
+    showError('err-4',"✋ Écris le nom de l'entreprise pour continuer.");
+    document.getElementById('company-name').focus();
+    return;
+  }
+  hideError('err-4');
   store.set('company-name', co);
   const sd=document.getElementById('start-date').value;
   const ed=document.getElementById('end-date').value;
@@ -488,7 +534,7 @@ function makeScript(){
   const lines=[
     {t:'Bonjour !'},
     {t:`Je m'appelle ${f} ${l}.`},
-    {t:`Je suis élève au lycée ${LYCEE}.`},
+    {t:`Je suis élève en ${m.cap} au lycée ${LYCEE}.`},
     {t:`Je cherche un stage de ${m.stage}.`},
     {t:`C'est ${periode}.`},
     {t:'Est-ce que c\'est possible chez vous ?'},
@@ -675,6 +721,7 @@ function setupDateButton(inputId, btnId){
   sd.min=iso; ed.min=iso;
   setupDateButton('start-date','start-btn');
   setupDateButton('end-date','end-btn');
+  document.getElementById('company-name').addEventListener('input', ()=>hideError('err-4'));
   goTo(1);
 })();
 </script>
